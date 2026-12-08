@@ -1,87 +1,128 @@
 package com.example.nouvauprojet
-import android.app.Activity
 import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ListView
-import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+
+
 data class StudentGrade(
     val studentName: String,
     val subject: String,
     val grade: Double
 )
-class MainActivity : Activity() {
-    private val studentGrades =
-        mutableListOf<StudentGrade>()
 
-    private lateinit var adapter: StudentAdapter
-
-    override fun onCreate(savedInstanceState:
-                          Bundle?) {
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setContentView(R.layout.activity_main)
+        setContent {
+            MaterialTheme {
+                StudentScreen()
+            }
+        }
+    }
+}
 
-        val studentName =
-            findViewById<EditText>(R.id.studentName)
-        val subject =
-            findViewById<EditText>(R.id.subject)
-        val grade =
-            findViewById<EditText>(R.id.grade)
+@Composable
+fun StudentScreen() {
+    var studentName by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf("") }
+    var grade by remember { mutableStateOf("") }
 
-        val addButton =
-            findViewById<Button>(R.id.addButton)
-        val studentList = findViewById<ListView>(
-            R.id.studentList
+    val students = remember {
+        mutableStateListOf<StudentGrade>()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Student Grade Management",
+            style = MaterialTheme.typography.headlineSmall
         )
 
-        adapter = StudentAdapter(this, studentGrades)
+        OutlinedTextField(
+            value = studentName,
+            onValueChange = { studentName = it },
+            label = { Text("Student name") },
+            modifier = Modifier.fillMaxWidth()
+        )
 
-        studentList.adapter = adapter
+        OutlinedTextField(
+            value = subject,
+            onValueChange = { subject = it },
+            label = { Text("Subject") },
+            modifier = Modifier.fillMaxWidth()
+        )
 
-        addButton.setOnClickListener {
+        OutlinedTextField(
+            value = grade,
+            onValueChange = { grade = it },
+            label = { Text("Grade") },
+            modifier = Modifier.fillMaxWidth()
+        )
 
-            val name =
-                studentName.text.toString().trim()
-            val subjectName =
-                subject.text.toString().trim()
-            val gradeValue =
-                grade.text.toString().toDoubleOrNull()
+        Button(
+            onClick = {
+                val gradeValue = grade.toDoubleOrNull()
 
-            if (name.isEmpty() ||
-                subjectName.isEmpty() ||
-                gradeValue == null
+                if (
+                    studentName.isNotBlank() &&
+                    subject.isNotBlank() &&
+                    gradeValue != null
+                ) {
+                    students.add(
+                        StudentGrade(
+                            studentName = studentName,
+                            subject = subject,
+                            grade = gradeValue
+                        )
+                    )
 
-            ) {
-
-            Toast.makeText(
-                this,
-                "Please enter valid information",
-                Toast.LENGTH_SHORT
-            ).show()
-
-        } else {
-
-            val student = StudentGrade(
-                name,
-                subjectName,
-                gradeValue
-            )
-
-            studentGrades.add(student)
-
-            adapter.notifyDataSetChanged()
-
-            studentName.text.clear()
-            subject.text.clear()
-            grade.text.clear()
-
-            Toast.makeText(
-                this,
-                "Student added successfully",
-                Toast.LENGTH_SHORT
-            ).show()
+                    studentName = ""
+                    subject = ""
+                    grade = ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Add Student")
         }
+
+        HorizontalDivider()
+
+        Text(
+            text = "Student Records",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        zyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(students.size) { index ->
+                val student = students[index]
+
+                Card(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text("Name: ${student.studentName}")
+                        Text("Subject: ${student.subject}")
+                        Text("Grade: ${student.grade}")
+                    }
+                }
+            }
         }
     }
 }
